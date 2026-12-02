@@ -3,6 +3,23 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.2] - 2026-12-02
+
+- [Amanda Sullivan](https://github.com/mandysulli)
+
+
+### `Fixed`
+
+- [PR #113](https://github.com/CDCgov/mira-oxide/pull/113) - Fixed
+  `prepare_mira_reports` panicking with `CSV deserialize error: invalid float
+  literal` when IRMA `*allAlleles.txt` files contain `NA` in the `PairedUB` and
+  `QualityUB` columns (now read as optional values)
+- [PR #113](https://github.com/CDCgov/mira-oxide/pull/113) - Made optional
+  integer (e.g. `HMM_Position`) and float (e.g. `Percent Mapping`) columns in
+  IRMA outputs treat `NA`, `-`, and empty values as null instead of erroring
+- [PR #113](https://github.com/CDCgov/mira-oxide/pull/113) - Added unit tests
+  for deserializing IRMA allele and coverage rows containing `NA` values
+
 ## [1.6.1] - 2026-11-25
 
 - [Amanda Sullivan](https://github.com/mandysulli)
@@ -19,28 +36,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Fixed`
 
-- [PR #100](https://github.com/CDCgov/mira-oxide/pull/112) - Fixed
+- [PR #112](https://github.com/CDCgov/mira-oxide/pull/112) - Fixed
   `variants --annotate-minor-variants` so segment-relative minor-variant
   positions are mapped into each CDS's own coordinate frame using
   `query_nt_coordinates`. This resolves empty annotations for second-ORF
   products (e.g. MP/BM2, M2) and corrects codon/amino-acid context for any CDS
   that does not start at segment position 1 (e.g. HA after the signal peptide).
-- [PR #100](https://github.com/CDCgov/mira-oxide/pull/112) - Fixed
+- [PR #112](https://github.com/CDCgov/mira-oxide/pull/112) - Fixed
   `find_raw_query_position` to skip alignment-gap positions so variants near a
   deletion boundary map to the actual nucleotide instead of a gap.
-- [PR #100](https://github.com/CDCgov/mira-oxide/pull/112) - Fixed column-order
+- [PR #112](https://github.com/CDCgov/mira-oxide/pull/112) - Fixed column-order
   misalignment in the `--annotate-minor-variants` output where
   `minority_frequency` was written in a different position than the header
   declared.
-- [PR #100](https://github.com/CDCgov/mira-oxide/pull/112) - Fixed
+- [PR #112](https://github.com/CDCgov/mira-oxide/pull/112) - Fixed
   `major_aa_vs_minor_aa` so the position between the two amino acids is the
   amino-acid position rather than the nucleotide position. Affects
   `--all-diffs`, `--positions-of-interest` and `--annotate-minor-variants`.
 
 ### `Changed`
 
-- [PR #100](https://github.com/CDCgov/mira-oxide/pull/112) -
-  [PR #107](https://github.com/CDCgov/mira-oxide/pull/107) - Restructured output
+- [PR #100](https://github.com/CDCgov/mira-oxide/pull/112) - Restructured output
   schema for MIRA reports
 - [PR #100](https://github.com/CDCgov/mira-oxide/pull/112) - Renamed the
   `--annotate-minor-variants` columns `dais_reference` and
@@ -48,11 +64,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `numbering_reference` now holds the original FASTA header of the sequence
   whose CDS alignment defines the numbering frame instead of the DAIS reference
   ID.
-- [PR #100](https://github.com/CDCgov/mira-oxide/pull/112) - Moved
+- [PR #112](https://github.com/CDCgov/mira-oxide/pull/112) - Moved
   `minority_frequency` to the third-from-last column of the
   `--annotate-minor-variants` output, immediately before `run_id` and
   `instrument`.
-- [PR #100](https://github.com/CDCgov/mira-oxide/pull/112) - Made IRMA frequency
+- [PR #112](https://github.com/CDCgov/mira-oxide/pull/112) - Made IRMA frequency
   input optional for possibility of `NA` values expected in IRMA v1.4.0
 
 ### `Dependencies`
