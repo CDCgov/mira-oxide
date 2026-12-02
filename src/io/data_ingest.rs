@@ -76,6 +76,34 @@ where
     }
 }
 
+/// Deserialize optional integers, treating `NA`, `-` and empty values as null
+pub fn deserialize_optional_int<'de, D>(deserializer: D) -> Result<Option<i32>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<String>::deserialize(deserializer)?;
+    match value.as_deref().map(str::trim) {
+        None | Some("" | "NA" | "-") => Ok(None),
+        Some(v) => v
+            .parse::<i32>()
+            .or_else(|_| v.parse::<f64>().map(|f| f as i32))
+            .map(Some)
+            .map_err(serde::de::Error::custom),
+    }
+}
+
+/// Deserialize optional f32 values, treating `NA` and empty values as null
+pub fn deserialize_optional_f32<'de, D>(deserializer: D) -> Result<Option<f32>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<String>::deserialize(deserializer)?;
+    match value.as_deref().map(str::trim) {
+        None | Some("" | "NA" | "-") => Ok(None),
+        Some(v) => v.parse::<f32>().map(Some).map_err(serde::de::Error::custom),
+    }
+}
+
 /// Coverage struct
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct CoverageData {
@@ -99,6 +127,7 @@ pub struct CoverageData {
     #[serde(rename = "Consensus_Average_Quality")]
     pub consensus_avg_quality: f64,
     #[serde(rename = "HMM_Position")]
+    #[serde(default, deserialize_with = "deserialize_optional_int")]
     pub hmm_position: Option<i32>,
     #[serde(rename = "Run_ID")]
     pub run_id: Option<String>,
@@ -126,6 +155,7 @@ pub struct ReadsData {
     #[serde(rename = "Instrument")]
     pub instrument: Option<String>,
     #[serde(rename = "Percent Mapping")]
+    #[serde(default, deserialize_with = "deserialize_optional_f32")]
     pub percent_mapping: Option<f32>,
 }
 
@@ -137,6 +167,7 @@ pub struct MinorVariantsData {
     #[serde(rename = "Reference_Name")]
     pub reference: String,
     #[serde(rename = "HMM_Position")]
+    #[serde(default, deserialize_with = "deserialize_optional_int")]
     pub reference_position: Option<i32>,
     #[serde(rename = "Position")]
     pub sample_position: i32,
@@ -180,6 +211,7 @@ pub struct IndelsData {
     #[serde(rename = "Insert")]
     pub insert: Option<String>,
     #[serde(rename = "Length")]
+    #[serde(default, deserialize_with = "deserialize_optional_int")]
     pub length: Option<i32>,
     #[serde(rename = "Context")]
     pub context: String,
@@ -229,12 +261,15 @@ pub struct AllAllelesData {
     #[serde(rename = "ConfidenceNotMacErr")]
     pub confidence_not_machine_error: String,
     #[serde(rename = "PairedUB")]
-    pub paired_ub: f64,
+    #[serde(default, deserialize_with = "deserialize_optional_frequency")]
+    pub paired_ub: Option<f64>,
     #[serde(rename = "QualityUB")]
-    pub quality_ub: f64,
+    #[serde(default, deserialize_with = "deserialize_optional_frequency")]
+    pub quality_ub: Option<f64>,
     #[serde(rename = "Allele_Type")]
     pub allele_type: String,
     #[serde(rename = "HMM_Position")]
+    #[serde(default, deserialize_with = "deserialize_optional_int")]
     pub reference_upstream_position: Option<i32>,
     #[serde(rename = "Run_ID")]
     pub run_id: Option<String>,
@@ -1171,5 +1206,23 @@ mod tests {
         assert_eq!(records[0].frequency, None);
         assert_eq!(records[1].frequency, None);
         assert_eq!(records[2].frequency, Some(0.125));
+    }
+
+    #[test]
+    fn deserializes_all_alleles_with_na_values() {
+        let input = b"Reference_Name\tPosition\tAllele\tCount\tTotal\tFrequency\tAverage_Quality\tConfidenceNotMacErr\tPairedUB\tQualityUB\tAllele_Type\nB_PA\t774\tN\t2\t0\tNA\t0\tNA\tNA\tNA\tConsensus\n";
+        let records: Vec<AllAllelesData> = process_txt_with_sample(&input[..], true, "s1")
+            .expect("NA values should deserialize");
+        assert_eq!(records[0].paired_ub, None);
+        assert_eq!(records[0].quality_ub, None);
+        assert_eq!(records[0].allele_frequency, None);
+    }
+
+    #[test]
+    fn deserializes_optional_hmm_position_na() {
+        let input = b"Reference_Name\tPosition\tCoverage Depth\tConsensus\tDeletions\tAmbiguous\tConsensus_Count\tConsensus_Average_Quality\tHMM_Position\nB_PA\t1\t1\tA\t0\t0\t1\t37\tNA\n";
+        let records: Vec<CoverageData> = process_txt_with_sample(&input[..], true, "s1")
+            .expect("NA HMM position should deserialize");
+        assert_eq!(records[0].hmm_position, None);
     }
 }
